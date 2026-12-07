@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לוח הגעות לדירה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a strip of upcoming days on top (what arrives when), then one editable list grouped by category. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#18243a; --muted:#627089; --line:#d9dfe8;
+  --accent:#0c6f7c; --accent-soft:#dff0f2; --done:#2f7d4f; --warn:#b4541a;
+  --display:"Rubik","Arial Hebrew",Arial,sans-serif;
+  --body:"Assistant","Arial Hebrew",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111823; --surface:#1a2332; --ink:#e8edf5; --muted:#93a1b8; --line:#2c394d;
+    --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111823; --surface:#1a2332; --ink:#e8edf5; --muted:#93a1b8; --line:#2c394d;
+  --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+main{max-width:1060px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-weight:700;font-size:1.7rem;margin:0;text-wrap:balance}
+#status{color:var(--muted);font-size:.9rem}
+#status.err{color:var(--warn);font-weight:600}
+
+#days{display:flex;flex-wrap:wrap;gap:10px}
+.day{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:8px;padding:10px 14px;min-width:170px;flex:1 1 170px;max-width:320px}
+.day.past{border-inline-start-color:var(--warn)}
+.day .d{font-family:var(--display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.day .rel{color:var(--muted);font-size:.85rem}
+.day.past .rel{color:var(--warn)}
+.day ul{margin:6px 0 0;padding:0;list-style:none;font-size:.95rem}
+.day li{padding:1px 0}
+
+section.cat{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--accent-soft)}
+.cat-head h2{font-family:var(--display);font-weight:500;font-size:1.1rem;margin:0;font-variant-numeric:tabular-nums}
+.cat-head h2 .rel{font-family:var(--body);font-weight:400;font-size:.85rem;color:var(--muted);margin-inline-start:10px}
+.cols,.row{display:grid;grid-template-columns:34px minmax(0,1.5fr) minmax(0,1fr) 190px 120px minmax(0,1.3fr) 76px;gap:8px;align-items:center;padding:8px 14px}
+.cols{color:var(--muted);font-size:.8rem;font-weight:600;padding-block:8px 2px}
+.row{border-top:1px solid var(--line)}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.f>span{display:none;color:var(--muted);font-size:.75rem;font-weight:600}
+input[type=text],input[type=date]{width:100%;min-width:0;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 8px}
+input[type=text]:hover,input[type=date]:hover{border-color:var(--line)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=text]:focus,input[type=date]:focus{border-color:var(--accent);background:var(--bg)}
+input::placeholder{color:var(--muted);opacity:.7}
+.datebox{display:flex;align-items:center;gap:6px}
+.datebox input{flex:1 1 auto;font-variant-numeric:tabular-nums}
+.wd{flex:0 0 auto;font-size:.8rem;font-weight:600;color:var(--accent);min-width:3.2em}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--done);cursor:pointer;margin:0}
+.row.done input[type=text]{text-decoration:line-through;color:var(--muted)}
+.row.done .wd{color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+button.del{padding:4px 8px;font-size:.85rem;color:var(--muted)}
+button.del.sure{color:var(--surface);background:var(--warn);border-color:var(--warn)}
+.addbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.addbar input{background:var(--surface);border-color:var(--line);max-width:240px}
+#empty{color:var(--muted);padding:8px 0}
+
+@media (max-width:760px){
+  .cols{display:none}
+  .row{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"chk item item" ". sup sup" ". date time" ". notes notes" ". del del";align-items:start}
+  .row>.c-chk{grid-area:chk;padding-top:22px}.row>.c-item{grid-area:item}.row>.c-sup{grid-area:sup}.row>.c-cat{grid-area:cat}
+  .row>.c-date{grid-area:date}.row>.c-time{grid-area:time}.row>.c-notes{grid-area:notes}.row>.c-del{grid-area:del;justify-self:end}
+  .f>span{display:block}
+  input[type=text],input[type=date]{border-color:var(--line)}
+  .wd{min-width:0}
+}
+@media (prefers-reduced-motion:no-preference){button,input{transition:border-color .12s}}
+.hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.authbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.authbar[hidden]{display:none}
+#pw{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:220px}
+#pw-msg{color:var(--warn);font-weight:600;font-size:.9rem}
+#list{display:flex;flex-direction:column;gap:16px}
+body.ro .addbar,body.ro .del,body.ro .addrow{display:none}
+body.ro input[type=text]:hover,body.ro input[type=date]:hover,body.ro input:focus{border-color:transparent;background:transparent}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>לוח הגעות לדירה</h1>
+    <div class="hd">
+      <div id="status" role="status">טוען…</div>
+      <button type="button" id="login-open" hidden>כניסה</button>
+      <button type="button" id="pw-open" hidden>הגדרת סיסמה</button>
+      <button type="button" id="logout" hidden>יציאה</button>
+    </div>
+  </header>
+  <form id="auth" class="authbar" hidden>
+    <label for="pw" id="pw-label">סיסמה</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <button class="primary" type="submit" id="pw-go">כניסה</button>
+    <button type="button" id="pw-cancel">ביטול</button>
+    <span id="pw-msg" role="alert"></span>
+  </form>
+  <div id="list"></div>
+  <div id="empty" hidden>אין עדיין שורות.</div>
+  <div class="addbar">
+    <input type="date" id="new-date" aria-label="תאריך לשורה חדשה">
+    <button class="primary" id="add-btn" type="button">הוספת שורה בתאריך חדש</button>
+  </div>
+</main>
+<script>
+(function(){
+  var API_URL="https://script.google.com/macros/s/AKfycbzNIiAh8iu38KF9jQ6RvWXcuewZEg9L_XoX0wBoPxHonecfcjv3OOKHRCaz8aZWIqCR/exec";
+  var KEY=(new URLSearchParams(location.search).get("k")||"").replace(/[^A-Za-z0-9]/g,"");
+  var AUTH=KEY, canEdit=!!KEY, authMode="login";
+  var WD=["יום א׳","יום ב׳","יום ג׳","יום ד׳","יום ה׳","יום ו׳","שבת"];
+  var FIELDS=[["item","פריט","מה מגיע"],["supplier","ספק","ספק"],["date","תאריך",""],["time","שעה","9:00-11:00"],["notes","הערות","הערות"]];
+  var items=[], rows={}, sig="", loaded=false, pending=0, chain=Promise.resolve();
+  var $=function(id){return document.getElementById(id)};
+  var statusEl=$("status");
+  function status(t,err){statusEl.textContent=t;statusEl.className=err?"err":""}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function parse(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+  function rel(dt){var n=new Date();n=new Date(n.getFullYear(),n.getMonth(),n.getDate());var k=Math.round((dt-n)/864e5);
+    return k===0?"היום":k===1?"מחר":k===-1?"אתמול":k>0?"בעוד "+k+" ימים":"לפני "+(-k)+" ימים"}
+  function call(fn,args){
+    return fetch(API_URL,{method:"POST",body:JSON.stringify({fn:fn,args:args||[]}),redirect:"follow"})
+      .then(function(r){return r.json()})
+      .then(function(j){if(!j.ok)throw new Error(j.error||"שגיאה");return j.result});
+  }
+
+  function write(fn,args,after){
+    pending++;status("שומר…");
+    chain=chain.then(function(){return call(fn,args)}).then(function(r){
+      pending--;if(pending===0){items=r.items;render();status("נשמר")}
+      if(after)after(r);
+    },function(e){pending--;var m=msg(e,"השמירה נכשלה. נסו שוב בעוד רגע.");
+      if(m.indexOf("להתחבר")>=0){store(null);setEdit(false)}
+      status(m,true);if(pending===0)load()});
+  }
+  function save(id,patch){
+    var it=items.filter(function(x){return x.id===id})[0];if(it)Object.assign(it,patch);render();
+    write("saveItem",[AUTH,id,patch]);
+  }
+  function remove(id){items=items.filter(function(x){return x.id!==id});render();write("deleteItem",[AUTH,id])}
+  function add(date){
+    if(typeof date!=="string")date=$("new-date").value;
+    write("addItem",[AUTH,{date:date||""}],function(r){setTimeout(function(){var e=$(r.id+"-item");if(e)e.focus()},60)});
+  }
+  function load(){
+    if(!AUTH)return;
+    call("getItems",[AUTH]).then(function(r){
+      if(pending>0||!AUTH)return;
+      items=r;loaded=true;render();if(statusEl.textContent!=="נשמר"&&statusEl.textContent!=="שומר…")status("מעודכן");
+    },function(e){
+      if(msg(e,"").indexOf("להתחבר")>=0){KEY="";store(null);setEdit(false)}
+      else if(!loaded)status("הנתונים לא נטענו. רעננו את הדף.",true);
+    });
+  }
+
+  function buildRow(it){
+    var r=el("div","row");r.dataset.id=it.id;
+    var c=el("div","c-chk");var cb=el("input");cb.type="checkbox";cb.id=it.id+"-done";cb.setAttribute("aria-label","בוצע");cb.disabled=!canEdit;
+    cb.addEventListener("change",function(){save(it.id,{done:cb.checked})});c.appendChild(cb);r.appendChild(c);
+    FIELDS.forEach(function(f){
+      var w=el("label","f c-"+(f[0]==="supplier"?"sup":f[0]));w.appendChild(el("span",null,f[1]));
+      var inp=el("input");inp.type=f[0]==="date"?"date":"text";inp.id=it.id+"-"+f[0];inp.placeholder=canEdit?f[2]:"";inp.readOnly=!canEdit;
+      inp.addEventListener("change",function(){var p={};p[f[0]]=inp.value.trim();save(it.id,p)});
+      if(f[0]==="date"){var box=el("div","datebox");box.appendChild(inp);box.appendChild(el("span","wd"));w.appendChild(box)}
+      else w.appendChild(inp);
+      r.appendChild(w);
+    });
+    var d=el("div","c-del");var b=el("button","del","מחיקה");b.type="button";b.id=it.id+"-del";var t=null;
+    b.addEventListener("click",function(){
+      if(b.classList.contains("sure")){remove(it.id);return}
+      b.classList.add("sure");b.textContent="למחוק?";
+      clearTimeout(t);t=setTimeout(function(){b.classList.remove("sure");b.textContent="מחיקה"},3500);
+    });
+    d.appendChild(b);r.appendChild(d);
+    return r;
+  }
+  function fillRow(r,it){
+    var a=document.activeElement;
+    FIELDS.forEach(function(f){var inp=$(it.id+"-"+f[0]);var v=String(it[f[0]]==null?"":it[f[0]]);if(inp&&inp!==a&&inp.value!==v)inp.value=v});
+    var cb=$(it.id+"-done");if(cb&&cb.checked!==!!it.done)cb.checked=!!it.done;
+    r.classList.toggle("done",!!it.done);
+    var dt=parse(it.date);r.querySelector(".wd").textContent=dt?WD[dt.getDay()]:"";
+  }
+  function render(){
+    var key=function(it){return parse(it.date)?it.date:""};
+    var sorted=items.slice().sort(function(a,b){return (key(a)||"9999").localeCompare(key(b)||"9999")||(a.order||0)-(b.order||0)});
+    var groups=[],by={};
+    sorted.forEach(function(it){var k=key(it);if(!by[k]){by[k]=[];groups.push(k)}by[k].push(it)});
+    var newSig=groups.map(function(c){return c+":"+by[c].map(function(i){return i.id}).join(",")}).join("|");
+    if(newSig!==sig){
+      sig=newSig;
+      var a=document.activeElement,fid=a&&a.id&&$("list").contains(a)?a.id:null;
+      var list=$("list");list.textContent="";
+      var keep={};
+      groups.forEach(function(c){
+        var s=el("section","cat");var h=el("div","cat-head");var dt=parse(c);
+        var h2=el("h2",null,dt?WD[dt.getDay()]+" "+dt.getDate()+"."+(dt.getMonth()+1)+"."+dt.getFullYear():"ללא תאריך");
+        if(dt)h2.appendChild(el("span","rel",rel(dt)));h.appendChild(h2);
+        var ab=el("button","addrow","+ שורה");ab.type="button";ab.addEventListener("click",function(){add(c)});h.appendChild(ab);s.appendChild(h);
+        var cols=el("div","cols");["בוצע","פריט","ספק","תאריך","שעה","הערות",""].forEach(function(t){cols.appendChild(el("div",null,t))});s.appendChild(cols);
+        by[c].forEach(function(it){var r=rows[it.id]||buildRow(it);keep[it.id]=r;s.appendChild(r)});
+        list.appendChild(s);
+      });
+      rows=keep;
+      if(fid){var e=$(fid);if(e)e.focus()}
+    }
+    sorted.forEach(function(it){fillRow(rows[it.id],it)});
+    $("empty").hidden=!loaded||items.length>0;
+  }
+
+  function msg(e,d){return String((e&&e.message)||d).replace(/^Error:\s*/,"")}
+  function store(v){try{if(v)localStorage.setItem("board-session",JSON.stringify(v));else localStorage.removeItem("board-session")}catch(e){}}
+  function stored(){try{var v=JSON.parse(localStorage.getItem("board-session")||"null");return v&&v.exp>Date.now()?v:null}catch(e){return null}}
+  function setEdit(on,token){
+    canEdit=on;AUTH=on?(token||KEY):"";
+    document.body.classList.toggle("ro",!on);
+    $("login-open").hidden=true;$("logout").hidden=!on||!!KEY;$("pw-open").hidden=!KEY;
+    $("pw-cancel").hidden=!on;$("auth").hidden=on;
+    if(!on){items=[];loaded=false;openAuth("login");status("צריך סיסמה כדי לראות את הלוח")}
+    rows={};sig="";render();
+  }
+  function openAuth(m){
+    authMode=m;$("auth").hidden=false;
+    $("pw-label").textContent=m==="set"?"סיסמה חדשה לעריכה":"סיסמה";
+    $("pw-go").textContent=m==="set"?"שמירת סיסמה":"כניסה";
+    $("pw").autocomplete=m==="set"?"new-password":"current-password";
+    $("pw-msg").textContent="";$("pw").value="";$("pw").focus();
+  }
+  $("login-open").addEventListener("click",function(){openAuth("login")});
+  $("pw-open").addEventListener("click",function(){openAuth("set")});
+  $("pw-cancel").addEventListener("click",function(){$("auth").hidden=true;$("pw").value=""});
+  $("auth").addEventListener("submit",function(e){
+    e.preventDefault();var v=$("pw").value;if(!v)return;$("pw-go").disabled=true;
+    var p=authMode==="set"?call("setPassword",[KEY,v]):call("login",[v]);
+    p.then(function(r){
+      $("pw-go").disabled=false;$("pw").value="";$("auth").hidden=true;
+      if(authMode==="set")status("הסיסמה נשמרה");
+      else{store(r);setEdit(true,r.token);status("מחובר ל-60 יום");load()}
+    },function(err){$("pw-go").disabled=false;$("pw-msg").textContent=msg(err,"לא הצליח. נסו שוב.")});
+  });
+  $("logout").addEventListener("click",function(){
+    var s=stored();store(null);if(s)call("logout",[s.token]).then(function(){},function(){});
+    setEdit(false);
+  });
+  $("add-btn").addEventListener("click",function(){add()});
+  var sess=!KEY&&stored();
+  setEdit(!!KEY||!!sess,sess&&sess.token);
+  load();
+  setInterval(function(){
+    var a=document.activeElement;
+    if(pending===0&&!document.hidden&&!(a&&a.tagName==="INPUT"&&$("list").contains(a)))load();
+  },45000);
+})();
+</script>
+</body>
+</html>
