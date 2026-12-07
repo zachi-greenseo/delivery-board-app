@@ -12,19 +12,19 @@
 /* Layout idea: one list grouped by day. Desktop: an editable table. Phone: compact cards that expand to edit. */
 :root{
   --bg:#f3f5f8; --surface:#ffffff; --ink:#18243a; --muted:#627089; --line:#d9dfe8;
-  --accent:#0c6f7c; --accent-soft:#dff0f2; --done:#2f7d4f; --warn:#b4541a;
+  --accent:#0c6f7c; --accent-soft:#dff0f2; --done:#2f7d4f; --warn:#b4541a; --warn-soft:#fbeadd;
   --display:"Rubik","Arial Hebrew",Arial,sans-serif;
   --body:"Assistant","Arial Hebrew",Arial,sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#111823; --surface:#1a2332; --ink:#e8edf5; --muted:#93a1b8; --line:#2c394d;
-    --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; color-scheme:dark;
+    --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; --warn-soft:#3a2716; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#111823; --surface:#1a2332; --ink:#e8edf5; --muted:#93a1b8; --line:#2c394d;
-  --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; color-scheme:dark;
+  --accent:#58c2cf; --accent-soft:#17343a; --done:#6cc48e; --warn:#f0a36b; --warn-soft:#3a2716; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -48,7 +48,7 @@ section.cat{background:var(--surface);border:1px solid var(--line);border-radius
 .cat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--accent-soft)}
 .cat-head h2{font-family:var(--display);font-weight:500;font-size:1.1rem;margin:0;font-variant-numeric:tabular-nums}
 .cat-head h2 .rel{font-family:var(--body);font-weight:400;font-size:.85rem;color:var(--muted);margin-inline-start:10px}
-.cols,.row{display:grid;grid-template-columns:34px minmax(0,1.5fr) minmax(0,1fr) 190px 120px minmax(0,1.3fr) 76px;gap:8px;align-items:center;padding:8px 14px}
+.cols,.row{display:grid;grid-template-columns:34px minmax(0,1.5fr) minmax(0,1fr) 190px 120px minmax(0,1.3fr) 150px;gap:8px;align-items:center;padding:8px 14px}
 .cols{color:var(--muted);font-size:.8rem;font-weight:600;padding-block:8px 2px}
 .row{border-top:1px solid var(--line)}
 .f{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -89,6 +89,20 @@ input.ltr{direction:ltr;text-align:right}
 .sum,.closebtn{display:none}
 a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowrap}
 .addbar .f{flex:0 1 240px}
+.c-del{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+button:disabled{opacity:.5;cursor:not-allowed}
+.mvbtn{padding:4px 8px;font-size:.85rem;color:var(--warn)}
+.mv{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border-radius:8px;background:var(--warn-soft);border-inline-start:4px solid var(--warn);margin-bottom:4px}
+.mv-on{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:1 1 auto}
+.mv-l{font-weight:700;color:var(--warn)}
+.mv-f{display:flex;align-items:center;gap:6px}
+.mv-f span{font-size:.85rem;color:var(--muted)}
+.mv input[type=date]{width:auto;border-color:var(--line);background:var(--surface)}
+.mv-was{color:var(--muted);font-size:.85rem}
+.row:not(.moving)>.mv{background:none;border:0;padding:0 12px 6px;margin:0}
+.ghost{display:block;width:100%;text-align:start;border:0;border-top:1px dashed var(--line);border-radius:0;background:none;color:var(--muted);padding:10px 14px;font-size:.92rem}
+#mv-count{color:var(--warn);border-color:var(--warn);font-weight:600}
+body.ro .mvbtn,body.ro .mv button{display:none}
 
 /* Phone: each delivery is a compact card (name, then time and supplier, then notes). Tap a card to edit it. */
 @media (max-width:760px){
@@ -132,6 +146,11 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
   .f>span{display:block;font-size:.8rem}
   input[type=text],input[type=date],textarea,#pw{font-size:16px;min-height:44px;border-color:var(--line);background:var(--surface);padding:9px 10px}
   .wd{display:none}
+  .mv{margin:0 0 8px;padding:10px}
+  .mv-f{flex:1 1 100%}
+  .mv-f input[type=date]{flex:1 1 auto}
+  .mv-on button{flex:1 1 auto}
+  .row:not(.moving)>.mv{padding:0 4px 8px}
   .addbar{flex-direction:column;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
   .addbar .f{flex:0 0 auto}
   .addbar input{max-width:none}
@@ -147,6 +166,7 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
     <h1>לוח הגעות לדירה</h1>
     <div class="hd">
       <div id="status" role="status">טוען…</div>
+      <button type="button" id="mv-count" hidden></button>
       <button type="button" id="login-open" hidden>כניסה</button>
       <button type="button" id="pw-open" hidden>הגדרת סיסמה</button>
       <button type="button" id="logout" hidden>יציאה</button>
@@ -246,7 +266,22 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
       clearTimeout(t);t=setTimeout(function(){b.classList.remove("sure");b.textContent="מחיקה"},3500);
     });
     var cl=el("button","closebtn primary","סיום");cl.type="button";cl.addEventListener("click",function(){toggle(it.id,false)});
-    d.appendChild(cl);d.appendChild(b);r.appendChild(d);
+    var mb=el("button","mvbtn","צריך להזיז");mb.type="button";
+    mb.addEventListener("click",function(){save(it.id,{move:true});setTimeout(function(){var e=$(it.id+"-moveTo");if(e)e.focus()},60)});
+    d.appendChild(cl);d.appendChild(mb);d.appendChild(b);r.appendChild(d);
+    /* Move flow: flag "needs moving" -> pick the new date -> confirm it was moved -> the item jumps to that day. */
+    var mv=el("div","mv"),on=el("div","mv-on"),mf=el("label","mv-f"),md=el("input");
+    on.appendChild(el("span","mv-l","צריך להזיז"));
+    mf.appendChild(el("span",null,"למתי"));md.type="date";md.id=it.id+"-moveTo";md.readOnly=!canEdit;
+    md.addEventListener("change",function(){save(it.id,{moveTo:md.value})});mf.appendChild(md);on.appendChild(mf);
+    var ok=el("button","primary","אושר, הוזז");ok.type="button";ok.id=it.id+"-mvok";
+    ok.addEventListener("click",function(){
+      var cur=items.filter(function(x){return x.id===it.id})[0];if(!cur||!parse(cur.moveTo))return;
+      save(it.id,{date:cur.moveTo,move:false,moveTo:"",movedFrom:cur.movedFrom||cur.date||""});
+      setTimeout(function(){if(rows[it.id])rows[it.id].scrollIntoView({block:"center"})},80);
+    });
+    var cx=el("button",null,"ביטול הזזה");cx.type="button";cx.addEventListener("click",function(){save(it.id,{move:false,moveTo:""})});
+    on.appendChild(ok);on.appendChild(cx);mv.appendChild(on);mv.appendChild(el("span","mv-was"));r.appendChild(mv);
     return r;
   }
   function grow(ta){if(ta&&ta.offsetParent){ta.style.height="auto";ta.style.height=(ta.scrollHeight+2)+"px"}}
@@ -284,13 +319,27 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
     var n=r.querySelector(".s-notes"),nv=String(it.notes||"");
     if(n.dataset.v!==nv){n.dataset.v=nv;linkify(n,nv)}n.hidden=!nv;
     grow(r.querySelector("textarea"));
+    var mvOn=!!it.move,md=$(it.id+"-moveTo"),mt=parse(it.moveTo)?it.moveTo:"",from=parse(it.movedFrom);
+    r.classList.toggle("moving",mvOn);
+    if(md&&md!==a&&md.value!==mt)md.value=mt;
+    $(it.id+"-mvok").disabled=!mt;
+    r.querySelector(".mvbtn").hidden=mvOn;r.querySelector(".mv-on").hidden=!mvOn;
+    var was=r.querySelector(".mv-was");was.textContent=!mvOn&&from?"הוזז מתאריך "+dm(from):"";
+    r.querySelector(".mv").hidden=!mvOn&&!was.textContent;
   }
+  function dm(dt){return dt.getDate()+"."+(dt.getMonth()+1)}
+  function jump(id){var r=rows[id];if(!r)return;if(getComputedStyle(r.querySelector(".sum")).display!=="none")toggle(id,true);r.scrollIntoView({block:"center"})}
   function render(){
     var key=function(it){return parse(it.date)?it.date:""};
     var sorted=items.slice().sort(function(a,b){return (key(a)||"9999").localeCompare(key(b)||"9999")||(a.order||0)-(b.order||0)});
     var groups=[],by={};
     sorted.forEach(function(it){var k=key(it);if(!by[k]){by[k]=[];groups.push(k)}by[k].push(it)});
-    var newSig=groups.map(function(c){return c+":"+by[c].map(function(i){return i.id}).join(",")}).join("|");
+    /* An item waiting to be moved also shows as a dashed placeholder in its target day. */
+    var ghosts={};
+    items.forEach(function(it){if(it.move&&parse(it.moveTo)&&it.moveTo!==key(it))(ghosts[it.moveTo]=ghosts[it.moveTo]||[]).push(it)});
+    Object.keys(ghosts).forEach(function(k){if(!by[k]){by[k]=[];groups.push(k)}});
+    groups.sort(function(x,y){return (x||"9999").localeCompare(y||"9999")});
+    var newSig=groups.map(function(c){return c+":"+by[c].map(function(i){return i.id}).join(",")+"/"+(ghosts[c]||[]).map(function(g){return g.id+g.item+key(g)}).join(",")}).join("|");
     if(newSig!==sig){
       sig=newSig;
       var a=document.activeElement,fid=a&&a.id&&$("list").contains(a)?a.id:null;
@@ -303,6 +352,10 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
         var ab=el("button","addrow","+ שורה");ab.type="button";ab.addEventListener("click",function(){add(c)});h.appendChild(ab);s.appendChild(h);
         var cols=el("div","cols");["בוצע","פריט","ספק","תאריך","שעה","הערות",""].forEach(function(t){cols.appendChild(el("div",null,t))});s.appendChild(cols);
         by[c].forEach(function(it){var r=rows[it.id]||buildRow(it);keep[it.id]=r;s.appendChild(r)});
+        (ghosts[c]||[]).forEach(function(g){
+          var from=parse(g.date),gb=el("button","ghost","יעבור לכאן אחרי אישור: "+(g.item||"פריט")+(from?" · כרגע בתאריך "+dm(from):""));
+          gb.type="button";gb.addEventListener("click",function(){jump(g.id)});s.appendChild(gb);
+        });
         list.appendChild(s);
       });
       rows=keep;
@@ -310,6 +363,9 @@ a.tel{color:var(--accent);font-weight:600;unicode-bidi:isolate;white-space:nowra
     }
     sorted.forEach(function(it){fillRow(rows[it.id],it)});
     $("empty").hidden=!loaded||items.length>0;
+    var mvs=sorted.filter(function(it){return it.move}),mc=$("mv-count");
+    mc.hidden=!mvs.length;mc.textContent=mvs.length===1?"פריט אחד ממתין להזזה":mvs.length+" ממתינים להזזה";
+    mc.onclick=function(){if(mvs[0])jump(mvs[0].id)};
   }
 
   function msg(e,d){return String((e&&e.message)||d).replace(/^Error:\s*/,"")}
