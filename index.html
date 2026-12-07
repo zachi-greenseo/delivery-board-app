@@ -254,7 +254,8 @@ body.ro .mvbtn,body.ro .mv button{display:none}
       else{inp.type=f[0]==="date"?"date":"text";inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur()})}
       if(f[0]==="time")inp.className="ltr";
       inp.id=it.id+"-"+f[0];inp.placeholder=canEdit?f[2]:"";inp.readOnly=!canEdit;
-      inp.addEventListener("change",function(){var p={};p[f[0]]=inp.value.trim();save(it.id,p)});
+      if(f[0]==="date")bindDate(inp,function(v){save(it.id,{date:v})},function(){var c=cur(it.id);return c?c.date:""});
+      else inp.addEventListener("change",function(){var p={};p[f[0]]=inp.value.trim();save(it.id,p)});
       if(f[0]==="date"){var box=el("div","datebox");box.appendChild(inp);box.appendChild(el("span","wd"));w.appendChild(box)}
       else w.appendChild(inp);
       r.appendChild(w);
@@ -273,7 +274,7 @@ body.ro .mvbtn,body.ro .mv button{display:none}
     var mv=el("div","mv"),on=el("div","mv-on"),mf=el("label","mv-f"),md=el("input");
     on.appendChild(el("span","mv-l","צריך להזיז"));
     mf.appendChild(el("span",null,"למתי"));md.type="date";md.id=it.id+"-moveTo";md.readOnly=!canEdit;
-    md.addEventListener("change",function(){save(it.id,{moveTo:md.value})});mf.appendChild(md);on.appendChild(mf);
+    bindDate(md,function(v){save(it.id,{moveTo:v})},function(){var c=cur(it.id);return c&&parse(c.moveTo)?c.moveTo:""});mf.appendChild(md);on.appendChild(mf);
     var ok=el("button","primary","אושר, הוזז");ok.type="button";ok.id=it.id+"-mvok";
     ok.addEventListener("click",function(){
       var cur=items.filter(function(x){return x.id===it.id})[0];if(!cur||!parse(cur.moveTo))return;
@@ -283,6 +284,16 @@ body.ro .mvbtn,body.ro .mv button{display:none}
     var cx=el("button",null,"ביטול הזזה");cx.type="button";cx.addEventListener("click",function(){save(it.id,{move:false,moveTo:""})});
     on.appendChild(ok);on.appendChild(cx);mv.appendChild(on);mv.appendChild(el("span","mv-was"));r.appendChild(mv);
     return r;
+  }
+  function cur(id){return items.filter(function(x){return x.id===id})[0]}
+  /* A date typed on the keyboard fires "change" after every digit (year 0002, 0020...), so typed dates are
+     committed only on blur or Enter; a date chosen in the picker is committed at once. Years before 2000 are dropped. */
+  function bindDate(inp,commit,current){
+    var typing=false;
+    function go(){var v=inp.value;if(v&&!(+v.slice(0,4)>=2000)){inp.value=current()||"";return}if(v!==(current()||""))commit(v)}
+    inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur();else if(e.key!=="Tab")typing=true});
+    inp.addEventListener("change",function(){if(!typing)go()});
+    inp.addEventListener("blur",function(){if(typing){typing=false;go()}});
   }
   function grow(ta){if(ta&&ta.offsetParent){ta.style.height="auto";ta.style.height=(ta.scrollHeight+2)+"px"}}
   function toggle(id,force){
